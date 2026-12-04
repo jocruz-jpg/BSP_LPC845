@@ -1,0 +1,43 @@
+# Build outputs (MCUXpresso / Eclipse CDT)
+Debug/
+Release/
+Default/
+build/
+*.axf
+*.bin
+*.hex
+*.srec
+*.map
+*.lst
+*.elf
+*.o
+*.d
+*.su
+*.a
+*.so
+
+# Eclipse / MCUXpresso workspace & project temp files
+.metadata/
+.plugins/
+.recommenders/
+.settings/org.eclipse.cdt.core.prefs
+.settings/org.eclipse.cdt.ui.prefs
+.settings/org.eclipse.core.resources.prefs
+.settings/com.nxp.mcuxpresso.*
+*.launch
+*.bak
+*.tmp
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+#Directories
+AzureRTOS_TAD_logs/
+ZephyrRTOS_TAD_logs/
+.mcuxpressoide_packages_support/
+FreeRTOS_TAD_logs/
+
