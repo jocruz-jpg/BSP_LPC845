@@ -13,7 +13,9 @@
 namespace lpc845 {
 
 class LPC845Pin: public hal::Pin{
+public:
 	enum class Port: uint8_t {PORT0, PORT1};
+protected:
 	LPC845Pin (Port port, uint8_t pin);
 };
 
