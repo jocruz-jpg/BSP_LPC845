@@ -27,7 +27,7 @@ protected:
 	 */
 	Pin(uint8_t port, uint8_t pin, uint8_t numPorts, const uint8_t* pinsPerPort);
 	uint8_t getPort() const { return _port; }
-	uint8_t getpin() const {return _pin; }
+	uint8_t getPin() const {return _pin; }
 private:
 	/*
 	 * @ brief	estructura para enmascar pines declarados

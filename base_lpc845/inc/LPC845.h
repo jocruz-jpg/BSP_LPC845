@@ -135,6 +135,8 @@ typedef struct {
 /*!
  * @}
  */
+#define SYSCON_SYSAHBCLKCTRL0_IOCONFIG_MASK					(262144U)
+#define SYSCON_SYSAHBCLKCTRL0_IOCONFIG_SHIFT				(18U)
 
 /*!
  * @addtogroup GPIO_Peripheral_Access_Layer GPIO Peripheral Access Layer
@@ -191,25 +193,25 @@ typedef struct {
 
 
 /** \cond */
-#define	IOCON_MODE_MASK 						()
+#define	IOCON_MODE_MASK 						(24U)
 #define	IOCON_MODE_SHIFT 						(3U)
-#define	IOCON_HYS_MASK 							()
+#define	IOCON_HYS_MASK 							(32U)
 #define IOCON_HYS_SHIFT 						(5U)
-#define	IOCON_INV_MASK 							()
+#define	IOCON_INV_MASK 							(64U)
 #define	IOCON_INV_SHIFT 						(6U)
-#define	IOCON_OD_MASK 							()
+#define	IOCON_OD_MASK 							(1024)
 #define	IOCON_OD_SHIFT 							(10U)
-#define	IOCON_SMODE_MASK 						()
+#define	IOCON_SMODE_MASK 						(6144U)
 #define	IOCON_SMODE_SHIFT 						(11U)
-#define	IOCON_CLKDIV_MASK 						()
+#define	IOCON_CLKDIV_MASK 						(57344U)
 #define	IOCON_CLKDIV_SHIFT 						(13U)
-#define	IOCON_DACMODE_MASK 						()
+#define	IOCON_DACMODE_MASK 						(65536U)
 #define	IOCON_DACMODE_SHIFT 					(16U)
-#define	IOCON_I2CMODE_MASK 						()
+#define	IOCON_I2CMODE_MASK 						(768U)
 #define	IOCON_I2CMODE_SHIFT 					(8U)
 /** \endcond */
 
-#define IOCON_MODE(x)                      (((uint32_t)(((uint32_t)(x)) << IOCON_MODE_SHIFT)) & IOCON_MODE_SHIFT)
+#define IOCON_MODE(x)                      (((uint32_t)(((uint32_t)(x)) << IOCON_MODE_SHIFT)) & IOCON_MODE_MASK)
 #define IOCON_HYS(x)                      (((uint32_t)(((uint32_t)(x)) << IOCON_HYS_SHIFT)) & IOCON_HYS_MASK)
 #define IOCON_INV(x)                      (((uint32_t)(((uint32_t)(x)) << IOCON_INV_SHIFT)) & IOCON_INV_MASK)
 #define IOCON_OD(x)                      (((uint32_t)(((uint32_t)(x)) << IOCON_OD_SHIFT)) & IOCON_OD_MASK)

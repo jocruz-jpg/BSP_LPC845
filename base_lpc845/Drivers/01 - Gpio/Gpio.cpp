@@ -7,6 +7,9 @@
 
 
 #include "Gpio.hpp"
+#define SYSCON_SYSAHBCLKCTRL0_GPIO0_MASK (64U)
+#define SYSCON_SYSAHBCLKCTRL0_GPIO1_MASK (1048576U)
+
 
 namespace lpc845 {
 
@@ -40,25 +43,102 @@ Gpio::Gpio(Port port,
 	initGpio(dir, ioCfg);
 }
 
+void Gpio::initGpio(hal::pinDirection dir, const Gpio::IOConfig& ioCfg){
+	const uint8_t pin = getPin();
+	const uint8_t port = getPort();
+	const uint8_t ioconIdx = (port == 0U) ? IOCON_INDEX_PIO0[pin] : IOCON_INDEX_PIO1[pin];
+	// Habilitación de clock del IOCONFIG
+	SYSCON->SYSAHBCLKCTRL0 |= SYSCON_SYSAHBCLKCTRL0_IOCONFIG_MASK;
+	SYSCON->SYSAHBCLKCTRL0 |= (SYSCON_SYSAHBCLKCTRL0_GPIO0_MASK | SYSCON_SYSAHBCLKCTRL0_GPIO1_MASK);
+	// configuraciones especiales para los pines que poseen I2C mode y DAC Mode
+	if(port == 0U && ((pin == 11U) ||(pin == 10U)) ){
+		IOCON->PIO[ioconIdx] &= ~IOCON_I2CMODE_MASK;
+		IOCON->PIO[ioconIdx] |= IOCON_I2CMODE(ioCfg.bits.i2cMode);
+	}
+	else if(port == 0U && (pin == 17U)){
+		IOCON->PIO[ioconIdx] &= ~IOCON_DACMODE_MASK;
+		IOCON->PIO[ioconIdx] |= IOCON_DACMODE(ioCfg.bits.dacMode);
+	}
+
+	else{
+		// Configuración del modo eléctrico
+		IOCON->PIO[ioconIdx] &= ~IOCON_MODE_MASK;
+		IOCON->PIO[ioconIdx] |= IOCON_MODE(ioCfg.bits.mode);
+
+		// Configuración de la histerésis
+		IOCON->PIO[ioconIdx] &= ~IOCON_HYS_MASK;
+		IOCON->PIO[ioconIdx] |= IOCON_HYS(ioCfg.bits.hysteresis);
+
+		// Configuración del open drain
+		IOCON->PIO[ioconIdx] &= ~IOCON_OD_MASK;
+		IOCON->PIO[ioconIdx] |= IOCON_OD(ioCfg.bits.openDrain);
+	}
+
+	if(dir == hal::pinDirection::Input){
+		// Configuración de la inversión
+		IOCON->PIO[IOCON_INDEX_PIO0[pin]] &= ~IOCON_INV_MASK;
+		IOCON->PIO[IOCON_INDEX_PIO0[pin]] |= IOCON_INV(ioCfg.bits.invert);
+
+		// Configuración del filtro digital, común a todos los pines
+		IOCON->PIO[IOCON_INDEX_PIO0[pin]] &= ~IOCON_SMODE_MASK;
+		IOCON->PIO[IOCON_INDEX_PIO0[pin]] |= IOCON_SMODE(ioCfg.bits.filterMode);
+
+		IOCON->PIO[IOCON_INDEX_PIO0[pin]] &= ~IOCON_CLKDIV_MASK;
+		IOCON->PIO[IOCON_INDEX_PIO0[pin]] |= IOCON_CLKDIV(ioCfg.bits.filterClkDiv);
+	}
+
+	// deshabilitación del clk
+	SYSCON->SYSAHBCLKCTRL0 &= ~SYSCON_SYSAHBCLKCTRL0_IOCONFIG_MASK;
+
+	setDirection(dir);
+}
+
 void Gpio::setDirection(hal::pinDirection dir){
+	if (!isValid()) {
+		return;
+	}
 
+	const uint32_t bit = (1UL << getPin());
+
+	if (dir == hal::pinDirection::Output) {
+		GPIO->DIRSET[getPort()] = bit;
+	} else {
+		GPIO->DIRCLR[getPort()] = bit;
+	}
+	_direction = dir;
 }
 
 
-void Gpio::initGpio(hal::pinDirection dir, const Gpio::IOConfig& ioCfg) {
-    // 1. Escribir ioCfg en el registro IOCON correspondiente a (port(), pin())
-    // 2. Configurar dirección inicial en GPIO DIR / DIRSET / DIRCLR
-    setDirection(dir);
-}
 
 void Gpio::write(bool value) {
-    //const bool physicalLevel = _activeLow ? !value : value;
-    // Escribir physicalLevel al registro GPIO
+	if(!isValid()){
+		return;
+	}
+
+	const bool physicalLevel = _activeLow ? !value : value;
+	const uint32_t bit = (1UL << getPin());
+
+	if(physicalLevel)
+		GPIO->SET[getPort()] = bit; // Escribir ceros no generan efectos
+	else{
+		GPIO->CLR[getPort()] = bit;
+	}
+
 }
 
 bool Gpio::read() const {
-    const bool physicalLevel = false; // Leer registro GPIO
-    return _activeLow ? !physicalLevel : physicalLevel;
+
+	const bool physicalLevel = (GPIO->B[getPort()][getPin()] != 0U);
+	return _activeLow ? !physicalLevel : physicalLevel;
+
+}
+
+void Gpio::toggle() {
+    if (!isValid()) {
+        return;
+    }
+    GPIO->NOT[getPort()] = (1UL << getPin());
+
 }
 
 } // namespace lpc845
