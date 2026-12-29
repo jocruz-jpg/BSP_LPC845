@@ -13,11 +13,46 @@
 #include <cr_section_macros.h>
 
 // TODO: insert other include files here
-
+#include "LPC845Library.hpp"
+#include "Interfaces.hpp"
 // TODO: insert other definitions and declarations here
 
-int main(void) {
+using namespace lpc845;
+Gpio LED_GRN	(Gpio::Port::PORT1, 0, hal::pinDirection::Output, Gpio::mode::Inactive, true);
+Gpio LED_BLUE	(Gpio::Port::PORT1, 1, hal::pinDirection::Output, Gpio::mode::Inactive, true);
+Gpio LED_RED	(Gpio::Port::PORT1, 2, hal::pinDirection::Output, Gpio::mode::Inactive, true);
+Gpio BTN_USER	(Gpio::Port::PORT0, 4, hal::pinDirection::Input, Gpio::mode::PullDown, true);
 
+void funcion (hal::IGpio &boton){
+	static uint32_t cnt = 0;
+	if(boton.read()){
+		cnt++;
+		if(cnt == 0xFFFF){
+			LED_RED.write(false);
+			LED_BLUE.write(true);
+			cnt = 0;
+		}
+	}
+	LED_BLUE.write(false);
+}
+
+
+int main(void) {
+	inicOScilador();
+
+	LED_GRN.write(false);
+	LED_RED.write(false);
+	LED_BLUE.write(false);
+	Gpio LED_RED_2	(Gpio::Port::PORT1, 2, hal::pinDirection::Output, Gpio::mode::Inactive, true);
+
+	if(LED_RED_2.isValid()){
+		LED_BLUE.write(true);
+		LED_GRN.write(false);
+	}
+	else {
+		LED_BLUE.write(false);
+		LED_GRN.write(true);
+	}
     // TODO: insert code here
 
     // Force the counter to be placed into memory

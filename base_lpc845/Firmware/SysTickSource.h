@@ -26,7 +26,7 @@ namespace Firmware {
  *
  * @note Capacidad estática sin memoria dinámica (`MAX_OBSERVERS`).
  */
-class SysTickSource final : public Core::Interfaces::ITickSource {
+class SysTickSource final : public hal::ITickSource {
 public:
     /** @brief Cantidad máxima de observadores simultáneos (tabla estática). */
     static constexpr std::size_t MAX_OBSERVERS = 16U;
@@ -88,8 +88,8 @@ public:
     uint32_t getDroppedBatchTicks() const;
 
     // --- Core::Interfaces::ITickSource ---
-    bool subscribe(Core::Interfaces::ITickObserver* observer) override;
-    bool unsubscribe(Core::Interfaces::ITickObserver* observer) override;
+    bool subscribe(hal::ITickObserver* observer) override;
+    bool unsubscribe(hal::ITickObserver* observer) override;
     uint32_t getTickPeriodUs() const override;
     bool isTickActive() const override;
 
@@ -103,7 +103,7 @@ private:
     SysTickSource() = default;
     ~SysTickSource() override = default;
 
-    Core::Interfaces::ITickObserver* observers_[MAX_OBSERVERS]{};
+    hal::ITickObserver* observers_[MAX_OBSERVERS]{};
     uint32_t tickPeriodUs_ = 0U;
     volatile uint32_t pendingTicks_ = 0U;
     volatile uint32_t totalTicks_ = 0U;

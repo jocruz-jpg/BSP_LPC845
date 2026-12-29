@@ -22,7 +22,7 @@ namespace lpc845 {
  * - `Running` : descontando `remainingTicks_` ante cada `advanceTick()`.
  * - `Expired` : alcanzó 0 ticks (en `Periodic` se recarga y vuelve a `Running` tras notificar).
  */
-class SoftTimer final : public Core::Interfaces::ISoftTimer {
+class SoftTimer final : public hal::ISoftTimer {
 public:
     /** @brief Estado interno legible de un saque. */
     enum class State : uint8_t {

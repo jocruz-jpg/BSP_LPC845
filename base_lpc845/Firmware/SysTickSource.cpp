@@ -141,7 +141,7 @@ uint32_t SysTickSource::dispatchPendingTicks(uint32_t maxBatch) {
 
     for (uint32_t i = 0U; i < batch; ++i) {
         // Copia local defensiva del puntero por si un observador se desuscribe durante onTick().
-        Core::Interfaces::ITickObserver* snapshot[MAX_OBSERVERS]{};
+        hal::ITickObserver* snapshot[MAX_OBSERVERS]{};
         std::size_t count = 0U;
 
         {
@@ -176,7 +176,7 @@ uint32_t SysTickSource::getDroppedBatchTicks() const {
     return droppedBatchTicks_;
 }
 
-bool SysTickSource::subscribe(Core::Interfaces::ITickObserver* observer) {
+bool SysTickSource::subscribe(hal::ITickObserver* observer) {
     if (observer == nullptr) {
         return false;
     }
@@ -201,8 +201,8 @@ bool SysTickSource::subscribe(Core::Interfaces::ITickObserver* observer) {
     return true;
 }
 
-bool unsubscribeObserverSlot(Core::Interfaces::ITickObserver* (&observers)[SysTickSource::MAX_OBSERVERS],
-                             Core::Interfaces::ITickObserver* observer) {
+bool unsubscribeObserverSlot(hal::ITickObserver* (&observers)[SysTickSource::MAX_OBSERVERS],
+                             hal::ITickObserver* observer) {
     for (std::size_t i = 0U; i < SysTickSource::MAX_OBSERVERS; ++i) {
         if (observers[i] == observer) {
             observers[i] = nullptr;
@@ -212,7 +212,7 @@ bool unsubscribeObserverSlot(Core::Interfaces::ITickObserver* (&observers)[SysTi
     return false;
 }
 
-bool SysTickSource::unsubscribe(Core::Interfaces::ITickObserver* observer) {
+bool SysTickSource::unsubscribe(hal::ITickObserver* observer) {
     if (observer == nullptr) {
         return false;
     }

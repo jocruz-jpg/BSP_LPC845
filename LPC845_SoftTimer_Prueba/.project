@@ -3,6 +3,8 @@
 	<name>LPC845_SoftTimer_Prueba</name>
 	<comment></comment>
 	<projects>
+		<project>base_lpc845</project>
+		<project>Core.Interfaces</project>
 	</projects>
 	<buildSpec>
 		<buildCommand>

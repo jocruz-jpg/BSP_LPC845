@@ -19,7 +19,7 @@ class SoftTimer;
 /**
  * @brief Avanza una tabla fija de SoftTimer en cada tick despachado.
  */
-class SoftTimerManager final : public Core::Interfaces::ITickObserver {
+class SoftTimerManager final : public hal::ITickObserver {
 public:
     static constexpr std::size_t MAX_TIMERS = 32U;
 

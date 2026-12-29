@@ -4,6 +4,6 @@
 #include "types.h"
 #include "IGpio.hpp"
 #include "ITickObserver.hpp"
-#include "ITickSourse.hpp"
+#include "ITickSource.hpp"
 
 #endif
