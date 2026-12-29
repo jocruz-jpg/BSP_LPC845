@@ -7,6 +7,7 @@
 
 #ifndef LPC845PIN_HPP_
 #define LPC845PIN_HPP_
+#include <cstdint>
 #include "types.h"
 #include "Pin.hpp"
 

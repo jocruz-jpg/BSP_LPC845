@@ -4,6 +4,7 @@
  *  Created on: 26 mar. 2024
  *      Author: Gabriel
  */
+#include <cstdint>
 #include "types.h"
 #include "LPC845.h"
 #ifndef OSCILADOR_H_

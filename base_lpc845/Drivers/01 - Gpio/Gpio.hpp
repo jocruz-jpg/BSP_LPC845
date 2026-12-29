@@ -8,6 +8,7 @@
 #ifndef GPIO_HPP_
 #define GPIO_HPP_
 
+#include <cstdint>
 #include "LPC845Pin.hpp"
 #include "IGpio.hpp"
 #include "Pin.hpp"
