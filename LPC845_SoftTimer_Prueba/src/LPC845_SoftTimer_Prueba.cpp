@@ -23,19 +23,37 @@ Gpio LED_BLUE	(Gpio::Port::PORT1, 1, hal::pinDirection::Output, Gpio::mode::Inac
 Gpio LED_RED	(Gpio::Port::PORT1, 2, hal::pinDirection::Output, Gpio::mode::Inactive, true);
 Gpio BTN_USER	(Gpio::Port::PORT0, 4, hal::pinDirection::Input, Gpio::mode::PullDown, true);
 
-void funcion (hal::IGpio &boton){
-	static uint32_t cnt = 0;
-	if(boton.read()){
-		cnt++;
-		if(cnt == 0xFFFF){
-			LED_RED.write(false);
-			LED_BLUE.write(true);
-			cnt = 0;
-		}
-	}
-	LED_BLUE.write(false);
+void funcion(hal::IGpio& boton, hal::ISoftTimer& timer, uint32_t nowTicks) {
+    static bool lastRaw = false;
+    static bool stableState = false;
+    static uint32_t lastChangeTick = 0U;
+    constexpr uint32_t DEBOUNCE_TICKS = 25U; // Ajustar según resolución de ITickSource
+
+    const bool raw = boton.read();
+    if (raw != lastRaw) {
+        lastRaw = raw;
+        lastChangeTick = nowTicks;
+    }
+
+    if ((nowTicks - lastChangeTick) >= DEBOUNCE_TICKS && raw != stableState) {
+        const bool prevStable = stableState;
+        stableState = raw;
+
+        // Flanco de bajada (soltar botón): alterna start/stop para probar ambos caminos.
+        if (prevStable && !stableState) {
+            if (timer.isRunning()) {
+                timer.stop();
+            } else {
+                timer.start();
+            }
+        }
+    }
 }
 
+void calleable(void*){
+	LED_GRN.toggle();
+	return;
+}
 
 int main(void) {
 	inicOScilador();
@@ -44,6 +62,22 @@ int main(void) {
 	LED_RED.write(false);
 	LED_BLUE.write(false);
 	Gpio LED_RED_2	(Gpio::Port::PORT1, 2, hal::pinDirection::Output, Gpio::mode::Inactive, true);
+
+	SoftTimerManager TIMER_MANAGER;
+
+	// Comfiguración de un timer
+	SoftTimer tmr_1;
+	tmr_1.configure(1000, hal::ISoftTimer::Mode::Periodic);
+	tmr_1.setCallback(calleable);
+
+	TIMER_MANAGER.registerTimer(&tmr_1);
+
+	// Referencia Singleton del sistick
+	Firmware::SysTickSource& SYSTICK = Firmware::SysTickSource::instance();
+	// CONFIGURACION, PERIODO EN MICROS, PERIODO DEL OSCILADO, DIVISOR DEL CLOCK
+	SYSTICK.init(1000, 30E6, Firmware::SysTickSource::ClockSource::ProcessorClock);
+	SYSTICK.subscribe(&TIMER_MANAGER);
+	SYSTICK.enable();
 
 	if(LED_RED_2.isValid()){
 		LED_BLUE.write(true);
@@ -57,9 +91,14 @@ int main(void) {
 
     // Force the counter to be placed into memory
     volatile static int i = 0 ;
+    tmr_1.start();
     // Enter an infinite loop, just incrementing a counter
     while(1) {
-        i++ ;
+    	SYSTICK.dispatchPendingTicks(32);
+    	uint32_t tickActual = SYSTICK.getTotalTicks();
+
+    	funcion(BTN_USER, tmr_1, tickActual);
+    	i++ ;
         // "Dummy" NOP to allow source level single
         // stepping of tight while() loop
         __asm volatile ("nop");
