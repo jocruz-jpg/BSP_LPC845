@@ -18,7 +18,8 @@ LPC845Pin::LPC845Pin(Port port, uint8_t pin):
 		hal::Pin(static_cast<uint8_t>(port),
 				pin,
 				static_cast<uint8_t>(sizeof(kPinsPerPort) / sizeof(kPinsPerPort[0])),
-				kPinsPerPort) {}
+				kPinsPerPort)
+{}
 
 
 } /* namespace */

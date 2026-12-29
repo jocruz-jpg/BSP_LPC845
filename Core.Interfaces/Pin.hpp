@@ -3,55 +3,92 @@
  *
  *  Created on: 3 dic. 2026
  *      Author: joe
+ *  @file   Pin.hpp
+ *  @brief  Interfaz base inline (header-only) para gestión de pines con máscara de ocupación.
+ *  @date   3 Dic. 2026
  */
 
 #ifndef PIN_HPP_
 #define PIN_HPP_
+
 #include "types.h"
 
 #define MAX_PORTS 4U
 
 namespace hal {
 
-enum class pinError: uint8_t {None = 0, OutOfLimits, PinBusy};
-
+enum class PinError : uint8_t {
+	None = 0,
+	OutOfLimit,
+	PinBusy
+};
 
 class Pin {
 public:
-	pinError getError() const { return _error; }
-	bool isValid() {return _error == pinError::None; }
+	PinError getError() const { return error_; }
+	bool isValid() const { return error_ == PinError::None; }
+
+	// Libera el pin de la máscara si ha sido declarado anteriormente
+	inline ~Pin() {
+		if (claimed_ && port_ < MAX_PORTS) {
+			occupied_.portMask[port_] &= ~(1UL << pin_);
+		}
+	}
 
 protected:
-	/*
-	 * @brief Recibe el pin y port a configurar, el número de puertos del MCU y la cantidad de Pines por puerto
+	/**
+	 * @brief Recibe el pin y port a configurar, el número de puertos del MCU y la cantidad de pines por puerto.
 	 */
-	Pin(uint8_t port, uint8_t pin, uint8_t numPorts, const uint8_t* pinsPerPort);
-	uint8_t getPort() const { return _port; }
-	uint8_t getPin() const {return _pin; }
+	inline Pin(uint8_t port, uint8_t pin, uint8_t numPorts, const uint8_t* pinsPerPort)
+		: port_(port), pin_(pin) {
+
+		// Verifica los límites de pines por puerto
+		if (pinsPerPort == nullptr || port >= numPorts || pin >= pinsPerPort[port]) {
+			error_ = PinError::OutOfLimit;
+			return;
+		}
+
+		// Verifica si el pin está desocupado
+		const uint32_t bit = (1UL << pin);
+		if ((occupied_.portMask[port] & bit) != 0U) {
+			error_ = PinError::PinBusy;
+			return;
+		}
+
+		occupied_.portMask[port] |= bit;
+		claimed_ = true;
+		error_ = PinError::None;
+	}
+
+	uint8_t getPort() const { return port_; }
+	uint8_t getPin() const { return pin_; }
+
 private:
-	/*
-	 * @ brief	estructura para enmascar pines declarados
+	/**
+	 * @brief Estructura para enmascarar pines declarados.
 	 */
-	struct occupiedMask{
+	struct OccupiedMask {
 		uint32_t portMask[MAX_PORTS] = {0};
 	};
 
-	/*
-	 * @brief	Mascara de pines ya declarados
+	/**
+	 * @brief Máscara de pines ya declarados.
 	 */
-	static occupiedMask _occupied;
-	uint8_t _pin;
-	uint8_t _port;
-	pinError _error = pinError::None;
+	static OccupiedMask occupied_;
 
-	/*
-	 * @brief	registra si el X pin en el Y puerto ha sido declarado por algún periféricos
+	uint8_t port_;
+	uint8_t pin_;
+	PinError error_ = PinError::None;
+
+	/**
+	 * @brief Registra si el pin X en el puerto Y ha sido declarado por algún periférico.
 	 */
-	bool _claimed;
-}; /* PIN */
+	bool claimed_ = false;
+}; /* Pin */
 
-} /* HAL */
+// Definición inline en cabecera (C++17+) para evitar duplicados al enlazar múltiples unidades
+inline Pin::OccupiedMask Pin::occupied_{};
 
-
+} // namespace hal
 
 #endif /* PIN_HPP_ */

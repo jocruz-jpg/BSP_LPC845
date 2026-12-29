@@ -8,10 +8,10 @@
 #ifndef GPIO_HPP_
 #define GPIO_HPP_
 
-#include "LPC845.h"
 #include "LPC845Pin.hpp"
 #include "IGpio.hpp"
 #include "Pin.hpp"
+#include "../../Firmware/LPC845.h"
 
 namespace lpc845 {
 

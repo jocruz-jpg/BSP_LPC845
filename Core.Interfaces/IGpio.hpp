@@ -6,6 +6,9 @@
  * @version	1.0
  */
 
+#ifndef CORE_INTERFACES_IGPIO_HPP_
+#define CORE_INTERFACES_IGPIO_HPP_
+
 namespace hal{
 
 enum class pinDirection {Input, Output};
@@ -27,3 +30,5 @@ public:
 };
 
 } /* HAL */
+
+#endif /* CORE_INTERFACES_IGPIO_HPP_ */
