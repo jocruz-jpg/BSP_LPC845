@@ -5,5 +5,7 @@
 #include "IGpio.hpp"
 #include "ITickObserver.hpp"
 #include "ITickSource.hpp"
+#include "IDigitalInput.hpp"
+#include "IDigitalOutput.hpp"
 
 #endif
