@@ -34,7 +34,7 @@ public:
     SoftTimer() = default;
     ~SoftTimer() override = default;
 
-    // --- Core::Interfaces::ISoftTimer ---
+    // --- hal::ISoftTimer ---
     bool configure(uint32_t periodTicks, Mode mode) override;
     void setCallback(Callback callback, void* context = nullptr) override;
     void start() override;

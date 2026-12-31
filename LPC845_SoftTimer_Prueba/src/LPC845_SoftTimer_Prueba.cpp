@@ -21,7 +21,11 @@ using namespace lpc845;
 Gpio LED_GRN	(Gpio::Port::PORT1, 0, hal::pinDirection::Output, Gpio::mode::Inactive, true);
 Gpio LED_BLUE	(Gpio::Port::PORT1, 1, hal::pinDirection::Output, Gpio::mode::Inactive, true);
 Gpio LED_RED	(Gpio::Port::PORT1, 2, hal::pinDirection::Output, Gpio::mode::Inactive, true);
-Gpio BTN_USER	(Gpio::Port::PORT0, 4, hal::pinDirection::Input, Gpio::mode::PullDown, true);
+Gpio BTN_USER	(Gpio::Port::PORT0, 4, hal::pinDirection::Input,  Gpio::mode::PullDown, true);
+Gpio BTN_ISP	(Gpio::Port::PORT0, 12, hal::pinDirection::Input,  Gpio::mode::PullDown, true);
+
+DigitalInput BOTON_ISP(BTN_ISP, 25);
+DigitalOutput LED_R(LED_RED, false, 50);
 
 void funcion(hal::IGpio& boton, hal::ISoftTimer& timer, uint32_t nowTicks) {
     static bool lastRaw = false;
@@ -50,9 +54,19 @@ void funcion(hal::IGpio& boton, hal::ISoftTimer& timer, uint32_t nowTicks) {
     }
 }
 
-void calleable(void*){
+void calleable(void* timer){
 	LED_GRN.toggle();
+	LED_BLUE.toggle();
+	hal::ISoftTimer * ptrTmr = reinterpret_cast<hal::ISoftTimer*>(timer);
+	ptrTmr->start();
 	return;
+}
+
+void call2 (void* timer){
+	LED_GRN.toggle();
+	LED_BLUE.toggle();
+	hal::ISoftTimer * ptrTmr = reinterpret_cast<hal::ISoftTimer*>(timer);
+	ptrTmr->start();
 }
 
 int main(void) {
@@ -67,16 +81,23 @@ int main(void) {
 
 	// Comfiguración de un timer
 	SoftTimer tmr_1;
-	tmr_1.configure(1000, hal::ISoftTimer::Mode::Periodic);
-	tmr_1.setCallback(calleable);
+	SoftTimer tmr_2;
+	tmr_1.configure(5, hal::ISoftTimer::Mode::OneShot);
+	tmr_1.setCallback(calleable, &tmr_2);
+
+	tmr_2.configure(5, hal::ISoftTimer::Mode::OneShot);
+	tmr_2.setCallback(call2, &tmr_1);
+
 
 	TIMER_MANAGER.registerTimer(&tmr_1);
-
+	TIMER_MANAGER.registerTimer(&tmr_2);
 	// Referencia Singleton del sistick
 	Firmware::SysTickSource& SYSTICK = Firmware::SysTickSource::instance();
 	// CONFIGURACION, PERIODO EN MICROS, PERIODO DEL OSCILADO, DIVISOR DEL CLOCK
 	SYSTICK.init(1000, 30E6, Firmware::SysTickSource::ClockSource::ProcessorClock);
 	SYSTICK.subscribe(&TIMER_MANAGER);
+	SYSTICK.subscribe(&LED_R);
+	SYSTICK.subscribe(&BOTON_ISP);
 	SYSTICK.enable();
 
 	if(LED_RED_2.isValid()){
@@ -94,8 +115,13 @@ int main(void) {
     tmr_1.start();
     // Enter an infinite loop, just incrementing a counter
     while(1) {
-    	SYSTICK.dispatchPendingTicks(32);
+    	SYSTICK.dispatchPendingTicks();
     	uint32_t tickActual = SYSTICK.getTotalTicks();
+    	if(BOTON_ISP.consumeFalling()){
+    		if(BOTON_ISP.consumeRising()){
+    			LED_R.toggle();
+    		}
+    	}
 
     	funcion(BTN_USER, tmr_1, tickActual);
     	i++ ;
