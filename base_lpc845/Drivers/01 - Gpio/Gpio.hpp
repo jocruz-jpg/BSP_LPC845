@@ -8,8 +8,8 @@
 
 #include <cstdint>
 #include "IGpio.hpp"
-#include "Firmware/LPC845Iocon.hpp"
-#include "Drivers/00 - Pin/LPC845Pin.hpp"
+#include "LPC845Iocon.hpp"
+#include "LPC845Pin.hpp"
 #include "Pin.hpp"
 
 namespace Lpc845::Drivers {

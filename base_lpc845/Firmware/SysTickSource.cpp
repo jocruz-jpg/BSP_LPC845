@@ -1,25 +1,22 @@
 /**
  * @file SysTickSource.cpp
- * @brief Implementación de Firmware::SysTickSource y SysTick_Handler.
- * @date 2026-DIC-29
- * @ingroup Firmware
  */
 
-#include "SysTickSource.h"
+#include "SysTickSource.hpp"
 
 namespace {
 
-// Reemplazar por CMSIS (__get_PRIMASK / __set_PRIMASK / __disable_irq) si está disponible.
+// Sección crítica mínima para sincronizar ISR y lazo principal sin CMSIS obligatorio.
 class CriticalSection {
 public:
-    CriticalSection() : primask_(readAndDisableIrq()) {}
-    ~CriticalSection() { restoreIrq(primask_); }
+    CriticalSection() : _primask(readAndDisableIrq()) {}
+    ~CriticalSection() { restoreIrq(_primask); }
 
     CriticalSection(const CriticalSection&) = delete;
     CriticalSection& operator=(const CriticalSection&) = delete;
 
 private:
-    uint32_t primask_;
+    uint32_t _primask = 0U;
 
     static uint32_t readAndDisableIrq() {
         uint32_t state = 0U;
@@ -38,22 +35,21 @@ private:
     }
 };
 
-// Registros SysTick del núcleo Cortex-M0+ (0xE000E010..0xE000E018).
-constexpr uintptr_t SYST_CSR_ADDR = 0xE000E010UL;
-constexpr uintptr_t SYST_RVR_ADDR = 0xE000E014UL;
-constexpr uintptr_t SYST_CVR_ADDR = 0xE000E018UL;
+constexpr uintptr_t kSystCsrAddr = 0xE000E010UL;
+constexpr uintptr_t kSystRvrAddr = 0xE000E014UL;
+constexpr uintptr_t kSystCvrAddr = 0xE000E018UL;
 
-constexpr uint32_t SYST_CSR_ENABLE     = (1UL << 0);
-constexpr uint32_t SYST_CSR_TICKINT    = (1UL << 1);
-constexpr uint32_t SYST_CSR_CLKSOURCE  = (1UL << 2);
+constexpr uint32_t kSystCsrEnable    = (1UL << 0);
+constexpr uint32_t kSystCsrTickInt   = (1UL << 1);
+constexpr uint32_t kSystCsrClkSource = (1UL << 2);
 
-volatile uint32_t& regSystCsr() { return *reinterpret_cast<volatile uint32_t*>(SYST_CSR_ADDR); }
-volatile uint32_t& regSystRvr() { return *reinterpret_cast<volatile uint32_t*>(SYST_RVR_ADDR); }
-volatile uint32_t& regSystCvr() { return *reinterpret_cast<volatile uint32_t*>(SYST_CVR_ADDR); }
+volatile uint32_t& regSystCsr() { return *reinterpret_cast<volatile uint32_t*>(kSystCsrAddr); }
+volatile uint32_t& regSystRvr() { return *reinterpret_cast<volatile uint32_t*>(kSystRvrAddr); }
+volatile uint32_t& regSystCvr() { return *reinterpret_cast<volatile uint32_t*>(kSystCvrAddr); }
 
 } // namespace
 
-namespace Firmware {
+namespace Lpc845::Firmware {
 
 SysTickSource& SysTickSource::instance() {
     static SysTickSource source;
@@ -71,9 +67,8 @@ bool SysTickSource::init(uint32_t tickPeriodUs,
                                      ? (static_cast<uint64_t>(cpuClockHz) / 2ULL)
                                      : static_cast<uint64_t>(cpuClockHz);
 
-    // RELOAD = (tickClockHz * tickPeriodUs) / 1e6 - 1
     const uint64_t ticksPerPeriod = (tickClockHz * static_cast<uint64_t>(tickPeriodUs)) / 1000000ULL;
-    if (ticksPerPeriod == 0ULL || (ticksPerPeriod - 1ULL) > MAX_RELOAD_VALUE) {
+    if (ticksPerPeriod == 0ULL || (ticksPerPeriod - 1ULL) > kMaxReloadValue) {
         return false;
     }
 
@@ -83,26 +78,26 @@ bool SysTickSource::init(uint32_t tickPeriodUs,
 
     {
         CriticalSection cs;
-        tickPeriodUs_ = tickPeriodUs;
-        pendingTicks_ = 0U;
-        totalTicks_ = 0U;
-        droppedBatchTicks_ = 0U;
-        initialized_ = true;
+        _tickPeriodUs = tickPeriodUs;
+        _pendingTicks = 0U;
+        _totalTicks = 0U;
+        _droppedBatchTicks = 0U;
+        _initialized = true;
     }
 
     regSystRvr() = reload;
-    regSystCvr() = 0U; // Limpia contador y COUNTFLAG antes de habilitar.
+    // Escribir CVR limpia el contador y COUNTFLAG antes de habilitar.
+    regSystCvr() = 0U;
 
-    uint32_t csr = SYST_CSR_ENABLE | SYST_CSR_TICKINT;
+    uint32_t csr = kSystCsrEnable | kSystCsrTickInt;
     if (clockSource == ClockSource::ProcessorClock) {
-        csr |= SYST_CSR_CLKSOURCE;
+        csr |= kSystCsrClkSource;
     }
-
     regSystCsr() = csr;
 
     {
         CriticalSection cs;
-        active_ = true;
+        _active = true;
     }
 
     return true;
@@ -110,17 +105,17 @@ bool SysTickSource::init(uint32_t tickPeriodUs,
 
 void SysTickSource::enable() {
     CriticalSection cs;
-    if (!initialized_) {
+    if (!_initialized) {
         return;
     }
-    regSystCsr() |= (SYST_CSR_ENABLE | SYST_CSR_TICKINT);
-    active_ = true;
+    regSystCsr() |= (kSystCsrEnable | kSystCsrTickInt);
+    _active = true;
 }
 
 void SysTickSource::disable() {
     CriticalSection cs;
-    regSystCsr() &= ~(SYST_CSR_ENABLE | SYST_CSR_TICKINT);
-    active_ = false;
+    regSystCsr() &= ~(kSystCsrEnable | kSystCsrTickInt);
+    _active = false;
 }
 
 uint32_t SysTickSource::dispatchPendingTicks(uint32_t maxBatch) {
@@ -128,27 +123,26 @@ uint32_t SysTickSource::dispatchPendingTicks(uint32_t maxBatch) {
 
     {
         CriticalSection cs;
-        batch = pendingTicks_;
-        pendingTicks_ = 0U;
-
-        if (maxBatch > 0U && batch > maxBatch) {
-            const uint32_t excess = batch - maxBatch;
-            pendingTicks_ += excess;
-            droppedBatchTicks_ += excess;
+        const uint32_t available = _pendingTicks;
+        if (maxBatch > 0U && available > maxBatch) {
             batch = maxBatch;
+            _pendingTicks = available - maxBatch;
+            _droppedBatchTicks += (available - maxBatch);
+        } else {
+            batch = available;
+            _pendingTicks = 0U;
         }
     }
 
     for (uint32_t i = 0U; i < batch; ++i) {
-        // Copia local defensiva del puntero por si un observador se desuscribe durante onTick().
-        hal::ITickObserver* snapshot[MAX_OBSERVERS]{};
+        Core::Interfaces::ITickObserver* snapshot[kMaxObservers]{};
         std::size_t count = 0U;
 
         {
             CriticalSection cs;
-            for (std::size_t j = 0U; j < MAX_OBSERVERS; ++j) {
-                if (observers_[j] != nullptr) {
-                    snapshot[count++] = observers_[j];
+            for (std::size_t j = 0U; j < kMaxObservers; ++j) {
+                if (_observers[j] != nullptr) {
+                    snapshot[count++] = _observers[j];
                 }
             }
         }
@@ -163,82 +157,76 @@ uint32_t SysTickSource::dispatchPendingTicks(uint32_t maxBatch) {
 
 uint32_t SysTickSource::getTotalTicks() const {
     CriticalSection cs;
-    return totalTicks_;
+    return _totalTicks;
 }
 
 uint32_t SysTickSource::getPendingTicks() const {
     CriticalSection cs;
-    return pendingTicks_;
+    return _pendingTicks;
 }
 
 uint32_t SysTickSource::getDroppedBatchTicks() const {
     CriticalSection cs;
-    return droppedBatchTicks_;
+    return _droppedBatchTicks;
 }
 
-bool SysTickSource::subscribe(hal::ITickObserver* observer) {
+bool SysTickSource::subscribe(Core::Interfaces::ITickObserver* observer) {
     if (observer == nullptr) {
         return false;
     }
 
     CriticalSection cs;
-    std::size_t freeSlot = MAX_OBSERVERS;
+    std::size_t freeSlot = kMaxObservers;
 
-    for (std::size_t i = 0U; i < MAX_OBSERVERS; ++i) {
-        if (observers_[i] == observer) {
-            return false; // Ya registrado.
+    for (std::size_t i = 0U; i < kMaxObservers; ++i) {
+        if (_observers[i] == observer) {
+            return false;
         }
-        if (observers_[i] == nullptr && freeSlot == MAX_OBSERVERS) {
+        if (_observers[i] == nullptr && freeSlot == kMaxObservers) {
             freeSlot = i;
         }
     }
 
-    if (freeSlot == MAX_OBSERVERS) {
-        return false; // Sin espacio en tabla estática.
+    if (freeSlot == kMaxObservers) {
+        return false;
     }
 
-    observers_[freeSlot] = observer;
+    _observers[freeSlot] = observer;
     return true;
 }
 
-bool unsubscribeObserverSlot(hal::ITickObserver* (&observers)[SysTickSource::MAX_OBSERVERS],
-                             hal::ITickObserver* observer) {
-    for (std::size_t i = 0U; i < SysTickSource::MAX_OBSERVERS; ++i) {
-        if (observers[i] == observer) {
-            observers[i] = nullptr;
+bool SysTickSource::unsubscribe(Core::Interfaces::ITickObserver* observer) {
+    if (observer == nullptr) {
+        return false;
+    }
+
+    CriticalSection cs;
+    for (std::size_t i = 0U; i < kMaxObservers; ++i) {
+        if (_observers[i] == observer) {
+            _observers[i] = nullptr;
             return true;
         }
     }
     return false;
 }
 
-bool SysTickSource::unsubscribe(hal::ITickObserver* observer) {
-    if (observer == nullptr) {
-        return false;
-    }
-
-    CriticalSection cs;
-    return unsubscribeObserverSlot(observers_, observer);
-}
-
 uint32_t SysTickSource::getTickPeriodUs() const {
     CriticalSection cs;
-    return tickPeriodUs_;
+    return _tickPeriodUs;
 }
 
 bool SysTickSource::isTickActive() const {
     CriticalSection cs;
-    return active_;
+    return _active;
 }
 
 void SysTickSource::handleInterrupt() {
-    // ISR mínima: sin bloqueos, sin loops de observadores ni memoria dinámica.
-    ++totalTicks_;
-    ++pendingTicks_;
+    ++_totalTicks;
+    ++_pendingTicks;
 }
 
-} // namespace Firmware
+} // namespace Lpc845::Firmware
 
 extern "C" void SysTick_Handler(void) {
-    Firmware::SysTickSource::instance().handleInterrupt();
+    Lpc845::Firmware::SysTickSource::instance().handleInterrupt();
 }

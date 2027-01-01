@@ -137,6 +137,7 @@ typedef struct {
  */
 #define SYSCON_SYSAHBCLKCTRL0_IOCONFIG_MASK					(262144U)
 #define SYSCON_SYSAHBCLKCTRL0_IOCONFIG_SHIFT				(18U)
+#define SYSCON_SYSAHBCLKCTRL0_GPIO_INT_SHIFT				(28U)
 
 /*!
  * @addtogroup GPIO_Peripheral_Access_Layer GPIO Peripheral Access Layer
@@ -385,7 +386,7 @@ typedef struct
 	__RW	uint32_t	PMCFG;	/**< Pattern match interrupt bit slice configuration register*/
 }PIN_INTERRUPT_t;			/** Registers for the PIN_INTERRUPT */
 
-#define PIN_INTERRUPT ( (PIN_INTERRUPT_t *) 0xA0004000UL )
+#define PINT ( (PIN_INTERRUPT_t *) 0xA0004000UL )
 /*!
  * @}
  */
