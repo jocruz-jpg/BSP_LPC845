@@ -15,7 +15,7 @@
 
 #define MAX_PORTS 4U
 
-namespace hal {
+namespace Core::Interfaces {
 
 enum class PinError : uint8_t {
 	None = 0,

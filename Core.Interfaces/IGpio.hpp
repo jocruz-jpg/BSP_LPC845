@@ -9,7 +9,7 @@
 #ifndef CORE_INTERFACES_IGPIO_HPP_
 #define CORE_INTERFACES_IGPIO_HPP_
 
-namespace hal{
+namespace Core::Interfaces {
 
 enum class pinDirection {Input, Output};
 

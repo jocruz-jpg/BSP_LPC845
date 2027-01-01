@@ -12,7 +12,7 @@
 
 #include <cstdint>
 
-namespace hal {
+namespace Core::Interfaces {
 
 /**
  * @brief Interfaz para una entrada digital con antirrebote basado en ticks sucesivos.

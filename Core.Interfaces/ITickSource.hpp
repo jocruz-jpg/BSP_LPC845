@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-namespace hal{
+namespace Core::Interfaces {
 
 class ITickObserver;
 

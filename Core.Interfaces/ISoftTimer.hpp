@@ -8,8 +8,8 @@
 #define CORE_INTERFACES_ISOFT_TIMER_HPP
 
 #include <types.h>
-
-namespace hal {
+#include <cstdint>
+namespace Core::Interfaces {
 
 /**
  * @brief Interfaz de control para un temporizador de software.

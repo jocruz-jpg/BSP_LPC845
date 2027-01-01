@@ -1,27 +1,39 @@
 /*
- * LPC845Pin.hpp
- *
- *  Created on: 3 dic. 2026
- *      Author: joe
+ * @file LPC845Pin.hpp
+ * @brief Clase base de pin para el LPC845 sobre `hal::Pin`.
  */
 
-#ifndef LPC845PIN_HPP_
-#define LPC845PIN_HPP_
+#ifndef FIRMWARE_LPC845_PIN_HPP_
+#define FIRMWARE_LPC845_PIN_HPP_
+
 #include <cstdint>
-#include "types.h"
 #include "Pin.hpp"
+#include "LPC845Iocon.hpp"
 
-namespace lpc845 {
+namespace Lpc845::Firmware {
 
-class LPC845Pin: public hal::Pin{
+/**
+ * @brief Representa y valida un pin físico del LPC845.
+ */
+class LPC845Pin : public Core::Interfaces::Pin {
 public:
-	enum class Port: uint8_t {PORT0, PORT1};
+    using Port = Firmware::Port;
+
+    /**
+     * @brief Obtiene el índice IOCON asociado al pin.
+     * @return Índice en `IOCON->PIO[]` o `0xFFU` si no aplica.
+     */
+    uint8_t getIoconIndex() const;
+
 protected:
-	LPC845Pin (Port port, uint8_t pin);
+    /**
+     * @brief Construye y valida el pin contra los límites del encapsulado.
+     * @param port Puerto físico.
+     * @param pin Número de pin dentro del puerto.
+     */
+    LPC845Pin(Port port, uint8_t pin);
 };
 
-} /* namespace */
+} // namespace Lpc845::Firmware
 
-
-
-#endif /* LPC845PIN_HPP_ */
+#endif // FIRMWARE_LPC845_PIN_HPP_

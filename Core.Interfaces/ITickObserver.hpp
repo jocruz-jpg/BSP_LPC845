@@ -8,7 +8,7 @@
 #ifndef CORE_INTERFACES_ITICK_OBSERVER_HPP
 #define CORE_INTERFACES_ITICK_OBSERVER_HPP
 
-namespace hal{
+namespace Core::Interfaces {
 
 /**
  * @brief Interfaz observador para recibir notificaciones periódicas de tick.
